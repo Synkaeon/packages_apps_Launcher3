@@ -89,6 +89,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.accessibility.AccessibleDragListenerAdapter;
 import com.android.launcher3.accessibility.FolderAccessibilityHelper;
 import com.android.launcher3.anim.KeyboardInsetAnimationCallback;
+import com.android.launcher3.anim.KeyboardInsetAnimationCallback.KeyboardTranslationState;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.composelib.components.Direction;
 import com.android.launcher3.dagger.LauncherComponentProvider;
@@ -588,7 +589,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     public WindowInsets onApplyWindowInsets(WindowInsets windowInsets) {
-        this.setTranslationY(0);
+        int translationY = 0;
 
         if (windowInsets.isVisible(WindowInsets.Type.ime())) {
             Insets keyboardInsets = windowInsets.getInsets(WindowInsets.Type.ime());
@@ -596,12 +597,21 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
             if (keyboardInsets.bottom > folderHeightFromBottom) {
                 // Translate this folder above the keyboard, then add the folder name's padding
-                this.setTranslationY(folderHeightFromBottom - keyboardInsets.bottom
-                        - mFolderName.getPaddingBottom());
+                translationY = folderHeightFromBottom - keyboardInsets.bottom
+                        - mFolderName.getPaddingBottom();
             }
         }
+
+        // The open/close animation ends at 0 itself, so don't reset it midway. A keyboard animation
+        // still needs the final value.
+        if (translationY != 0 || mCurrentAnimator == null
+                || mKeyboardInsetAnimationCallback.getKeyboardTranslationState()
+                        != KeyboardTranslationState.SYSTEM) {
+            setTranslationY(translationY);
+        }
+
         if (mBlurBackgroundHelper.isBlurEnabled()) {
-            mBlurBackgroundHelper.setFolderTranslationYFromIme(getTranslationY());
+            mBlurBackgroundHelper.setFolderTranslationYFromIme(translationY);
             invalidate();
         }
 
